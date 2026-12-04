@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import Categoria from '../models/Categoria.Model.js';
 
 export class ProductoRepository {
 
@@ -28,7 +29,15 @@ export class ProductoRepository {
     }
 
     async findById(codigo_barras) {
-        return await this.model.findByPk(codigo_barras);
+        return await this.model.findByPk(codigo_barras ,{
+            include:[
+            {
+                model:Categoria,
+                as:'categoria',
+                atrributes:['categoria_id','impuesto']
+            }
+        ]
+        }); 
     }
 
     async create(productData) {
