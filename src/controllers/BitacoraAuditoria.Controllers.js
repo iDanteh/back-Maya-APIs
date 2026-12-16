@@ -6,11 +6,11 @@ const bitacoraRepo = new BitacoraAuditoriaRepository(BitacoraAuditoria);
 
 export const getBitacora = async (req, res) => {
     try {
-        const { entidad, accion, resultado, fecha_inicio, fecha_fin } = req.query;
+        const { entidad, accion, resultado, fecha_inicio, fecha_fin, codigo_barras } = req.query;
         const { limit, offset, page } = getPagination(req.query);
 
         const { count, rows } = await bitacoraRepo.findAll({
-            entidad, accion, resultado, fecha_inicio, fecha_fin, limit, offset,
+            entidad, accion, resultado, fecha_inicio, fecha_fin, codigo_barras, limit, offset,
         });
 
         res.json({

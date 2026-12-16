@@ -62,7 +62,8 @@ export class VentaRepository {
                     detalle.codigo_barras,
                     detalle.lote,
                     detalle.cantidad,
-                    transaction
+                    transaction,
+                    ventaData.venta_id
                 );
 
                 // Crear el detalle con el ID verificado por la transacción
@@ -84,7 +85,7 @@ export class VentaRepository {
         }
     }
 
-    async actualizarInventarioPorLote(sucursal_id, codigo_barras, lote, cantidad, transaction) {
+    async actualizarInventarioPorLote(sucursal_id, codigo_barras, lote, cantidad, transaction, venta_id = null) {
         const qty = Number(cantidad || 0);
         const transactionOptions = transaction ? { transaction } : {};
         if (transaction && transaction.LOCK && transaction.LOCK.UPDATE) {
@@ -139,6 +140,7 @@ export class VentaRepository {
             cantidad: qty,
             referencia: productoInventario.lote,
             observaciones: 'Venta de productos',
+            venta_id: venta_id || null,
         }, transaction ? { transaction } : undefined);
 
         // Devolver el ID real del registro descontado para que createVentaWithDetails

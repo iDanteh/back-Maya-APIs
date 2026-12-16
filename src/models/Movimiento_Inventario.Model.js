@@ -54,6 +54,10 @@ Movimiento_Inventario.init({
         type: DataTypes.UUID,
         allowNull: true,
     },
+    venta_id: {
+        type: DataTypes.STRING(30),
+        allowNull: true,
+    },
 },
 {
     sequelize,

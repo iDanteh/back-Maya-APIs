@@ -33,7 +33,8 @@ export class MovimientoInventarioRepository {
             codigo_barras: cbParam,
             lote: loteParam,
             sucursal_id,
-            transferencia_id
+            transferencia_id,
+            venta_id,
         } = payload;
 
         const tipo_movimiento_id = await this.getTipoMovimientoId(tipo_movimiento_nombre);
@@ -64,6 +65,7 @@ export class MovimientoInventarioRepository {
             referencia: referenciaFinal,
             observaciones,
             transferencia_id: transferencia_id || null,
+            venta_id: venta_id || null,
         }, options);
     }
 

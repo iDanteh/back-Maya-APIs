@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { Op, literal } from 'sequelize';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc.js';
 import timezone from 'dayjs/plugin/timezone.js';
@@ -34,7 +34,7 @@ export class BitacoraAuditoriaRepository {
         }
     }
 
-    async findAll({ entidad, accion, resultado, fecha_inicio, fecha_fin, limit, offset } = {}) {
+    async findAll({ entidad, accion, resultado, fecha_inicio, fecha_fin, codigo_barras, limit, offset } = {}) {
         const Usuario = this.model.sequelize.models.Usuario;
         const where = {};
 
@@ -48,6 +48,16 @@ export class BitacoraAuditoriaRepository {
             where.fecha = {};
             if (fecha_inicio) where.fecha[Op.gte] = dayjs.tz(fecha_inicio, ZONA).startOf('day').toDate();
             if (fecha_fin) where.fecha[Op.lte] = dayjs.tz(fecha_fin, ZONA).endOf('day').toDate();
+        }
+
+        // Búsqueda por código de barras dentro de los detalles de la venta (JSON)
+        // Solo aplica cuando se filtra por entidad VENTA (el JSON tiene la estructura
+        // datos_despues.detalles[*].codigo_barras).
+        if (codigo_barras?.trim()) {
+            where[Op.and] = where[Op.and] || [];
+            where[Op.and].push(
+                literal(`JSON_SEARCH(datos_despues, 'one', ${this.model.sequelize.escape(codigo_barras.trim())}, NULL, '$.detalles[*].codigo_barras') IS NOT NULL`)
+            );
         }
 
         return await this.model.findAndCountAll({
