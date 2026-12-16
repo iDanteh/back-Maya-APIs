@@ -76,6 +76,8 @@ export class producto_inventarioRepository {
                     ]
                 }
             ],
+            raw: true,
+            nest: true,
         });
     }
 
@@ -117,6 +119,10 @@ export class producto_inventarioRepository {
 
     // Carga completa sin paginación. Seguro hasta ~8K filas por sucursal.
     // Por encima de ese umbral considerar cursor-based pagination.
+    // ÍNDICE RECOMENDADO: ejecutar en MySQL para acelerar esta consulta:
+    // CREATE INDEX idx_pi_sucursal_active_stock
+    //   ON producto_inventario (sucursal_id, is_active, existencias);
+    // Sin este índice MySQL hace full scan de la tabla filtrado por sucursal_id.
     async findAllByInventoryId(sucursal_id) {
         return this.model.findAll({
             where: { sucursal_id, is_active: true, existencias: { [Op.gt]: 0 } },
@@ -134,6 +140,8 @@ export class producto_inventarioRepository {
                 }
             ],
             order: [['producto_inventario_id', 'ASC']],
+            raw: true,
+            nest: true,
         });
     }
 
