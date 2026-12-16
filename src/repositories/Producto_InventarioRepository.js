@@ -487,8 +487,23 @@ export class producto_inventarioRepository {
             }, { transaction });
 
             if ('existencias' in productData) {
-                productData.existencias = Number(productData.existencias || 0);
-                productData.is_active = productData.existencias > 0;
+                const incoming = Number(productData.existencias || 0);
+                const current  = Number(product.existencias  || 0);
+
+                if (incoming === current) {
+                    // El cliente envió el mismo valor que ya tiene la BD.
+                    // Tratar como dato stale (formulario abierto con caché desfasada)
+                    // y descartarlo para no sobreescribir ni recalcular is_active
+                    // accidentalmente — evita desactivaciones silenciosas de lotes
+                    // cuando el admin edita sólo metadata (lote, fecha_caducidad).
+                    delete productData.existencias;
+                } else {
+                    // Cambio real intencional: actualizar y derivar is_active.
+                    productData.existencias = incoming;
+                    if (!('is_active' in productData)) {
+                        productData.is_active = incoming > 0;
+                    }
+                }
             }
 
             if (productData.fecha_caducidad != null) {

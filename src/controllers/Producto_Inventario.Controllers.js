@@ -19,11 +19,17 @@ export const getSyncInventario = async (req, res) => {
         const { sucursal_id } = req.params;
         const since = req.query.since ? new Date(req.query.since) : new Date(0);
 
+        // syncedAt se captura ANTES del query (igual que en getProductsByInventory)
+        // para evitar la ventana de race: si una actualización ocurre DURANTE la
+        // ejecución del query, su fecha_ultima_actualizacion queda entre `since` y
+        // `syncedAt`. Si capturáramos después, el próximo delta usaría `since = post-query`
+        // y ese registro caería en el hueco — perdido para siempre hasta otro cambio.
+        const syncedAt = new Date().toISOString();
         const changes = await repoProductoInventario.findChangedSince(sucursal_id, since);
 
         res.json({
             data: changes,
-            syncedAt: new Date().toISOString(),
+            syncedAt,
         });
     } catch (error) {
         res.status(500).json({ error: error.message });
