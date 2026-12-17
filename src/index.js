@@ -1,7 +1,7 @@
 import express from 'express';
 import { PORT } from './config.js'; // Importar el puerto desde el archivo config.js
 import sequelize from './database/conexion.js'; // Importar la conexión a la base de datos
-import routes from './routes/Routesindex.js'; // Importar todas las rutas desde el archivo index.js
+import routes, { routesReady } from './routes/Routesindex.js'; // Importar todas las rutas desde el archivo index.js
 import morgan from 'morgan'; // Importar morgan para ver las peticiones en consola
 import cors from 'cors';
 import 'dotenv/config';
@@ -35,13 +35,20 @@ app.get('/api/v1/health', (_req, res) => res.status(200).json({ ok: true }));
 
 app.use(routes);
 
-// Asignación del puerto que va a escuchar el servidor.
-// keepAliveTimeout: mantiene la conexión TCP abierta 30s para reutilizarla.
-// headersTimeout debe ser siempre mayor que keepAliveTimeout para evitar race condition.
-const server = app.listen(PORT);
-server.keepAliveTimeout = 30_000;
-server.headersTimeout = 35_000;
-console.log('Escuchando en el puerto', PORT);
+// Espera a que todos los módulos de ruta se hayan importado y registrado antes
+// de abrir el puerto. Sin esto, app.listen() podría ejecutarse antes de que los
+// import() dinámicos de Routesindex.js resolvieran, dejando las primeras peticiones
+// sin manejador (404 falso en arranque en frío).
+routesReady.then(() => {
+    app.use(errorHandler);
+    const server = app.listen(PORT);
+    server.keepAliveTimeout = 30_000;
+    server.headersTimeout = 35_000;
+    console.log('Escuchando en el puerto', PORT);
+}).catch(err => {
+    console.error('Error cargando rutas, el servidor no arrancará:', err);
+    process.exit(1);
+});
 
 // Prueba para la conexión con la base de datos workbench
 (async function testConnection() {
@@ -58,5 +65,3 @@ console.log('Escuchando en el puerto', PORT);
         console.error('Error al conectarse a la base de datos:', error);
     }
 })();
-
-app.use(errorHandler); // Middleware de manejo de errores
